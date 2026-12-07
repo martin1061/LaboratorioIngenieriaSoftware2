@@ -3,7 +3,22 @@
 Entrega final integradora, Fase II. Universidad del Cauca · Laboratorio de Ingeniería de Software II · 2026.2. Docente: Paola Andrea Bedoya Toro.
 
 Evolución del [Taller 12](docs/taller12/README.md): conserva el agregado, las invariantes, los objetos de valor, los repositorios JPA/HashMap y sus pruebas. Añade tres microservicios, validación REST, eventos RabbitMQ reales, Docker Compose y pruebas de integración. El estado y las limitaciones de la verificación están en el [informe de implementación](docs/INFORME_IMPLEMENTACION.md).
+# Banco de Preguntas Saber PRO — Arquitectura Hexagonal y Microservicios (Entrega Final)
 
+Proyecto desarrollado para **Laboratorio de Ingeniería de Software II** bajo una arquitectura de microservicios con enfoque hexagonal, integración de seguridad mediante Keycloak, mensajería con RabbitMQ, frontend web y despliegue orquestado con Docker Compose.
+
+- **Rama de esta entrega:** `taller09-microservices`
+- **Enlace directo:** [Ver rama en GitHub](https://github.com/martin1061/LaboratorioIngenieriaSoftware2/tree/taller09-microservices)
+
+---
+
+## Cómo clonar y obtener esta versión
+
+### Opción 1: Clonar directamente la rama (Recomendado)
+
+```bash
+git clone -b taller09-microservices [https://github.com/martin1061/LaboratorioIngenieriaSoftware2.git](https://github.com/martin1061/LaboratorioIngenieriaSoftware2.git)
+cd LaboratorioIngenieriaSoftware2
 ## Ejecutar desde un clon limpio
 
 Requiere Docker Engine y Docker Compose v2 o superior, los puertos 8082–8084, 5672 y 15672 libres y acceso a Docker Hub/Maven Central en la primera construcción.
