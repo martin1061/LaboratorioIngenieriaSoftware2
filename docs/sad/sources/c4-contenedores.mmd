@@ -1,0 +1,35 @@
+flowchart TB
+  user(["👤 Docente / Revisor / Administrador"])
+  kc["🔐 <b>Keycloak 26.1</b><br/>[Contenedor · :8180]<br/>Realm saberpro · roles DOCENTE, REVISOR, ADMIN"]
+  subgraph net["Red Docker saberpro-net"]
+    fe["🖥️ <b>Frontend SPA</b><br/>[React + Vite + Nginx · :3000]<br/>UI por rol, login PKCE"]
+    gw["🚪 <b>API Gateway</b><br/>[Spring Cloud Gateway · WebFlux/Netty · :8080]<br/>JWT/RBAC · Rate Limit · Circuit Breaker · Correlation-Id"]
+    q["⚙️ <b>Question Service</b><br/>[Spring Boot · hexagonal · :8083]<br/>Agregado Pregunta, casos de uso"]
+    v["⚙️ <b>Validation Service</b><br/>[Spring Boot · :8082]<br/>Validación técnica síncrona"]
+    l["⚙️ <b>Lifecycle Service</b><br/>[Spring Boot · :8084]<br/>Consume eventos y emite comprobantes"]
+    qdb[("H2 · questions<br/>volumen question-data")]
+    ldb[("H2 · lifecycle<br/>volumen lifecycle-data")]
+    mq[["📨 RabbitMQ 3-management<br/>:5672 / :15672<br/>cola + DLQ"]]
+  end
+  user -->|"HTTPS"| fe
+  user -.->|"Login OIDC + PKCE"| kc
+  fe -->|"REST + Bearer JWT"| gw
+  gw -->|"JWKS (RS256)"| kc
+  gw -->|"/api/preguntas/**"| q
+  gw -->|"/api/validaciones/**"| v
+  gw -->|"/api/revisiones/**"| l
+  q -->|"REST"| v
+  q --- qdb
+  q -->|"AMQP publish"| mq
+  mq -->|"AMQP consume"| l
+  l --- ldb
+  classDef c fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef g fill:#0f766e,stroke:#0a4f49,color:#fff
+  classDef d fill:#8a6d1f,stroke:#5d4912,color:#fff
+  classDef e fill:#6b7280,stroke:#4b5563,color:#fff
+  classDef p fill:#08427b,stroke:#052e56,color:#fff
+  class fe,q,v,l c
+  class gw g
+  class qdb,ldb,mq d
+  class kc e
+  class user p

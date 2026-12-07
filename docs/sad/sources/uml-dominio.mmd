@@ -1,0 +1,20 @@
+classDiagram
+  class Pregunta {
+    -UUID id
+    -EstadoPregunta estado
+    -Enunciado enunciado
+    -Justificacion justificacion
+    -List~OpcionRespuesta~ opciones
+    +crear(enunciado, justificacion, opciones)$ Pregunta
+    +enviarRevision() void
+  }
+  class Enunciado { <<record>> +String texto }
+  class Justificacion { <<record>> +String texto  «≥ 15 caracteres» }
+  class OpcionRespuesta { <<record>> +String texto +boolean correcta }
+  class EstadoPregunta { <<enumeration>> BORRADOR PENDIENTE_REVISION }
+  class ReglaNegocioException
+  Pregunta "1" *-- "1" Enunciado
+  Pregunta "1" *-- "1" Justificacion
+  Pregunta "1" *-- "0..4" OpcionRespuesta
+  Pregunta --> EstadoPregunta
+  Pregunta ..> ReglaNegocioException : lanza

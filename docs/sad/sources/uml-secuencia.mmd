@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  actor D as Docente
+  participant FE as Frontend
+  participant KC as Keycloak
+  participant GW as API Gateway
+  participant Q as Question Service
+  participant V as Validation Service
+  participant MQ as RabbitMQ
+  participant L as Lifecycle Service
+  D->>FE: Inicia sesión
+  FE->>KC: Authorization Code + PKCE
+  KC-->>FE: Access token JWT (RS256)
+  D->>FE: Enviar pregunta a revisión
+  FE->>GW: POST /api/preguntas/{id}/enviar-revision (Bearer)
+  GW->>GW: Valida firma/aud, RBAC, limpia X-Auth-*, rate limit
+  GW->>Q: Reenvía + X-Auth-User/Roles + X-Correlation-Id
+  Q->>V: POST /api/validaciones/preguntas
+  V-->>Q: valida=true
+  Q->>Q: Dominio: 4 opciones y 1 correcta → PENDIENTE_REVISION
+  Q->>MQ: Publica QuestionReviewEvent
+  Q-->>GW: 202 Accepted
+  GW-->>FE: 202 + X-Correlation-Id
+  MQ-->>L: Entrega evento (con DLQ ante error)
+  L->>L: Persiste ReviewReceipt (idempotente por eventId)
+  FE->>GW: GET /api/revisiones/{preguntaId}
+  GW->>L: Reenvía
+  L-->>FE: 200 comprobante

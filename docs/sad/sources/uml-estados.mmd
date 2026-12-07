@@ -1,0 +1,5 @@
+stateDiagram-v2
+  [*] --> BORRADOR: crear()
+  BORRADOR --> BORRADOR: guardar (opciones pueden estar incompletas)
+  BORRADOR --> PENDIENTE_REVISION: enviarRevision()\n[4 opciones, 1 correcta, validación OK]
+  PENDIENTE_REVISION --> PENDIENTE_REVISION: enviarRevision()\n⛔ ReglaNegocioException (HTTP 400)

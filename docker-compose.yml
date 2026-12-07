@@ -1,0 +1,166 @@
+name: saberpro-taller13
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: saberpro-rabbitmq
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    networks: [saberpro-net]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  validation-service:
+    build: ./validation-service
+    container_name: saberpro-validation-service
+    ports: ["8082:8082"]
+    networks: [saberpro-net]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  question-service:
+    build: ./question-service
+    container_name: saberpro-question-service
+    ports: ["8083:8083"]
+    environment:
+      APP_REPOSITORY: ${APP_REPOSITORY:-jpa}
+      VALIDATION_SERVICE_URL: http://validation-service:8082
+      SPRING_RABBITMQ_HOST: rabbitmq
+      DB_URL: jdbc:h2:file:/app/data/questions;DB_CLOSE_ON_EXIT=FALSE
+    volumes:
+      - question-data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      validation-service:
+        condition: service_healthy
+    networks: [saberpro-net]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  lifecycle-service:
+    build: ./lifecycle-service
+    container_name: saberpro-lifecycle-service
+    ports: ["8084:8084"]
+    environment:
+      SPRING_RABBITMQ_HOST: rabbitmq
+      DB_URL: jdbc:h2:file:/app/data/lifecycle;DB_CLOSE_ON_EXIT=FALSE
+    volumes:
+      - lifecycle-data:/app/data
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [saberpro-net]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1
+    container_name: saberpro-keycloak
+    hostname: keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8180}
+      KC_HOSTNAME_STRICT: "false"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_PORT:-8180}:8080"
+    volumes:
+      - ./keycloak/realm-saberpro.json:/opt/keycloak/data/import/realm-saberpro.json:ro
+    networks: [saberpro-net]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q 'UP' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  api-gateway:
+    build: ./api-gateway
+    container_name: saberpro-api-gateway
+    ports: ["8085:8080"]
+    environment:
+      QUESTION_SERVICE_URL: http://question-service:8083
+      VALIDATION_SERVICE_URL: http://validation-service:8082
+      LIFECYCLE_SERVICE_URL: http://lifecycle-service:8084
+      APP_SECURITY_ENABLED: ${APP_SECURITY_ENABLED:-true}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/saberpro/protocol/openid-connect/certs}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://localhost:8180/realms/saberpro}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-saberpro-api}
+      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-saberpro-api}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://localhost:3000}
+      RATE_LIMIT_CAPACITY: ${RATE_LIMIT_CAPACITY:-60}
+      RATE_LIMIT_REFILL_TOKENS: ${RATE_LIMIT_REFILL_TOKENS:-60}
+      RATE_LIMIT_REFILL_PERIOD_SECONDS: ${RATE_LIMIT_REFILL_PERIOD_SECONDS:-60}
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      validation-service:
+        condition: service_healthy
+      question-service:
+        condition: service_healthy
+      lifecycle-service:
+        condition: service_healthy
+    networks: [saberpro-net]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  frontend:
+    build: ./frontend
+    container_name: saberpro-frontend
+    ports: ["3000:80"]
+    environment:
+      API_URL: http://localhost:3000
+      KEYCLOAK_URL: http://localhost:${KEYCLOAK_PORT:-8180}
+      KEYCLOAK_REALM: saberpro
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-saberpro-api}
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+    networks: [saberpro-net]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+networks:
+  saberpro-net:
+    name: saberpro-net
+    driver: bridge
+
+volumes:
+  rabbitmq-data:
+  question-data:
+  lifecycle-data:

@@ -1,0 +1,35 @@
+flowchart LR
+  gw(["API Gateway"])
+  subgraph api["Adaptadores de entrada"]
+    rest["QuestionRestController<br/>ApiExceptionHandler"]
+  end
+  subgraph core["Núcleo (Java puro)"]
+    direction TB
+    uc1(["‹puerto in›<br/>CrearPreguntaUseCase"])
+    uc2(["‹puerto in›<br/>EvaluarPreguntaUseCase"])
+    app["QuestionApplicationService"]
+    dom["Dominio: Pregunta · Enunciado ·<br/>Justificacion · OpcionRespuesta · EstadoPregunta"]
+    p1(["‹puerto out›<br/>PreguntaRepositoryPort"])
+    p2(["‹puerto out›<br/>ValidacionContenidoPort"])
+    p3(["‹puerto out›<br/>NotificacionRevisionPort"])
+  end
+  subgraph out["Adaptadores de salida"]
+    jpa["JpaQuestionAdapter<br/>(app.repository=jpa)"]
+    mem["InMemoryQuestionAdapter<br/>(app.repository=memory)"]
+    rv["RestValidationAdapter"]
+    pub["RabbitMQPublisher"]
+  end
+  gw --> rest --> uc1 & uc2
+  uc1 & uc2 -.implementa.- app
+  app --> dom
+  app --> p1 & p2 & p3
+  p1 -.- jpa & mem
+  p2 -.- rv
+  p3 -.- pub
+  rv -->|REST| v["Validation Service"]
+  pub -->|AMQP| mq[["RabbitMQ"]]
+  jpa --> h2[("H2")]
+  classDef core fill:#e7f6ec,stroke:#0f9d58,color:#0b3d24
+  classDef adp fill:#e8f1fb,stroke:#1168bd,color:#0b2a4a
+  class uc1,uc2,app,dom,p1,p2,p3 core
+  class rest,jpa,mem,rv,pub adp

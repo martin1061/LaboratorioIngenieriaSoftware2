@@ -1,0 +1,189 @@
+{
+  "realm": "saberpro",
+  "displayName": "Banco de Preguntas Saber PRO",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "roles": {
+    "realm": [
+      {
+        "name": "DOCENTE",
+        "description": "Crea preguntas, valida contenido, envia a revision y consulta revisiones"
+      },
+      {
+        "name": "REVISOR",
+        "description": "Consulta preguntas y comprobantes de revision"
+      },
+      {
+        "name": "ADMIN",
+        "description": "Acceso administrativo total incluyendo endpoints de Actuator"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "saberpro-api",
+      "name": "Saber PRO API Client",
+      "description": "Cliente OIDC principal para usuarios interactivos (Authorization Code + PKCE) y pruebas locales",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": true,
+      "fullScopeAllowed": true,
+      "redirectUris": [
+        "http://localhost:8080/*",
+        "http://localhost:3000/*",
+        "https://oauth.pstmn.io/v1/callback"
+      ],
+      "webOrigins": [
+        "http://localhost:8080",
+        "http://localhost:3000"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:8080/*##http://localhost:3000/*"
+      },
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "optionalClientScopes": [
+        "address",
+        "phone",
+        "offline_access",
+        "microprofile-jwt"
+      ],
+      "protocolMappers": [
+        {
+          "name": "saberpro-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "saberpro-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "saberpro-service",
+      "name": "Saber PRO Service-to-Service Client",
+      "description": "Cliente confidencial para integraciones maquina a maquina (Client Credentials Flow)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "saberpro-service-dev-secret",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": true,
+      "defaultClientScopes": [
+        "web-origins",
+        "acr",
+        "profile",
+        "roles",
+        "basic",
+        "email"
+      ],
+      "protocolMappers": [
+        {
+          "name": "saberpro-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "saberpro-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "prof.perez",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Carlos",
+      "lastName": "Perez",
+      "email": "prof.perez@unicauca.edu.co",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Docente123*",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "DOCENTE"
+      ]
+    },
+    {
+      "username": "rev.gomez",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Laura",
+      "lastName": "Gomez",
+      "email": "rev.gomez@unicauca.edu.co",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Revisor123*",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "REVISOR"
+      ]
+    },
+    {
+      "username": "admin.saberpro",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "SaberPRO",
+      "email": "admin.saberpro@unicauca.edu.co",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Admin123*",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "service-account-saberpro-service",
+      "enabled": true,
+      "serviceAccountClientId": "saberpro-service",
+      "realmRoles": [
+        "DOCENTE"
+      ]
+    }
+  ]
+}

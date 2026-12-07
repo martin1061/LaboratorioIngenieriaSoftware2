@@ -1,0 +1,19 @@
+flowchart TB
+  doc(["👤 Docente<br/><i>Crea preguntas y las envía a revisión</i>"])
+  rev(["👤 Revisor<br/><i>Consulta preguntas y comprobantes</i>"])
+  adm(["👤 Administrador<br/><i>Gestión y monitoreo (Actuator)</i>"])
+  sys["<b>Banco de Preguntas Saber PRO</b><br/>[Sistema de software]<br/>Gestiona el ciclo de vida de preguntas<br/>de selección múltiple"]
+  kc["🔐 Keycloak<br/>[Sistema externo / IdP]<br/>Autenticación OAuth2/OIDC y roles"]
+  mq["📨 RabbitMQ<br/>[Infraestructura de mensajería]<br/>Eventos de revisión"]
+  doc -->|"Usa (HTTPS/JSON)"| sys
+  rev -->|"Consulta"| sys
+  adm -->|"Administra"| sys
+  sys -->|"Valida tokens JWT (JWKS)"| kc
+  sys -->|"Publica / consume eventos (AMQP)"| mq
+  doc & rev & adm -.->|"Inicia sesión (PKCE)"| kc
+  classDef person fill:#08427b,stroke:#052e56,color:#fff
+  classDef system fill:#1168bd,stroke:#0b4884,color:#fff
+  classDef ext fill:#8a8a8a,stroke:#6b6b6b,color:#fff
+  class doc,rev,adm person
+  class sys system
+  class kc,mq ext

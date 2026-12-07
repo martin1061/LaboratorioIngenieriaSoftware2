@@ -1,0 +1,14 @@
+# Perfil para integración con Keycloak (OAuth2 / OpenID Connect JWT)
+app:
+  security:
+    enabled: true
+    expected-issuer: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/saberpro}
+    expected-audience: ${KEYCLOAK_AUDIENCE:saberpro-api}
+    client-id: ${KEYCLOAK_CLIENT_ID:saberpro-api}
+
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://keycloak:8080/realms/saberpro/protocol/openid-connect/certs}

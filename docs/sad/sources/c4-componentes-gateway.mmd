@@ -1,0 +1,28 @@
+flowchart LR
+  cli(["Cliente HTTP / SPA"])
+  subgraph gw["API Gateway · componentes"]
+    direction TB
+    cid["CorrelationIdGlobalFilter<br/>X-Correlation-Id"]
+    sec["GatewaySecurityConfig<br/>OAuth2 Resource Server · RBAC"]
+    aud["KeycloakAudienceValidator<br/>aud / azp"]
+    rol["KeycloakRealmRoleConverter<br/>realm_access.roles → ROLE_*"]
+    ahp["AuthHeaderPropagationFilter<br/>anti-spoofing X-Auth-*"]
+    rl["RateLimitGatewayFilterFactory<br/>Token Bucket → 429"]
+    cb["Resilience4j CircuitBreaker"]
+    fb["FallbackController<br/>→ 503"]
+    shg["SecurityHeadersGlobalFilter<br/>nosniff · DENY · no-store"]
+    auth["AuthController<br/>GET /api/auth/me"]
+    rt["Rutas (application.yml)"]
+  end
+  kc["Keycloak JWKS"]
+  ms["question / validation / lifecycle"]
+  cli --> cid --> sec
+  sec --> aud
+  sec --> rol
+  sec -->|"JWT válido"| ahp --> rl --> cb --> rt --> ms
+  sec --> auth
+  sec -.->|"RS256"| kc
+  cb -.->|"fallo / timeout"| fb
+  shg -.->|"cabeceras de respuesta"| cli
+  classDef n fill:#e8f1fb,stroke:#1168bd,color:#0b2a4a
+  class cid,sec,aud,rol,ahp,rl,cb,fb,shg,auth,rt n

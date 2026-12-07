@@ -1,0 +1,26 @@
+flowchart TB
+  subgraph host["Host / VM (Docker Engine + Compose v2)"]
+    subgraph net["Red bridge: saberpro-net"]
+      fe["frontend<br/>nginx :3000→80"]
+      gw["api-gateway<br/>:8080"]
+      kc["keycloak 26.1<br/>:8180→8080"]
+      q["question-service<br/>:8083"]
+      v["validation-service<br/>:8082"]
+      l["lifecycle-service<br/>:8084"]
+      mq["rabbitmq<br/>:5672 / :15672"]
+    end
+    vq[("vol: question-data")]
+    vl[("vol: lifecycle-data")]
+    vr[("vol: rabbitmq-data")]
+  end
+  q --- vq
+  l --- vl
+  mq --- vr
+  fe -.->|depends_on healthy| gw
+  gw -.->|depends_on healthy| kc & q & v & l
+  q -.-> mq & v
+  l -.-> mq
+  classDef a fill:#e8f1fb,stroke:#1168bd
+  classDef b fill:#fff4d6,stroke:#b58105
+  class fe,gw,kc,q,v,l,mq a
+  class vq,vl,vr b
